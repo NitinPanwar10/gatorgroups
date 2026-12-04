@@ -1,0 +1,16 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-uf-orange: #fa4616;
+  --color-uf-orange-dark: #d93a0f;
+  --color-uf-blue: #0021a5;
+  --color-uf-blue-dark: #001a80;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}

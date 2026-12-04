@@ -1,0 +1,31 @@
+# Local stack.
+#   docker compose up -d mongo redis   -> just the databases, for `npm run dev`
+#   docker compose up --build          -> the whole app at http://localhost:4000
+services:
+  mongo:
+    image: mongo:7
+    ports: ['27017:27017']
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', 'db.adminCommand("ping")']
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ['6379:6379']
+
+  app:
+    build: .
+    ports: ['4000:4000']
+    environment:
+      MONGO_URL: mongodb://mongo:27017/gatorgroups
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-local-docker-secret-change-me-in-production}
+      CLIENT_ORIGIN: http://localhost:4000
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_started }
+
+volumes:
+  mongo-data:

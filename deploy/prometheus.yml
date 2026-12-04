@@ -1,0 +1,17 @@
+# Optional: scrape both instances with Prometheus and graph them in Grafana.
+#   brew install prometheus grafana
+#   prometheus --config.file=deploy/prometheus.yml   (UI at http://localhost:9090)
+#
+# Example queries:
+#   sum by (instance) (gg_sockets_connected)
+#   sum(rate(gg_chat_messages_total{result="ok"}[1m]))
+#   histogram_quantile(0.95, sum by (le) (rate(gg_chat_message_handle_seconds_bucket[1m])))
+#   histogram_quantile(0.95, sum by (le, route) (rate(gg_http_request_duration_seconds_bucket[5m])))
+#   rate(gg_cache_lookups_total{result="hit"}[5m]) / ignoring(result) sum without(result) (rate(gg_cache_lookups_total[5m]))
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: gatorgroups
+    static_configs:
+      - targets: ['localhost:4001', 'localhost:4002']
