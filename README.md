@@ -1,5 +1,7 @@
 # 🐊 GatorGroups
 
+[![CI](https://github.com/NitinPanwar10/gatorgroups/actions/workflows/ci.yml/badge.svg)](https://github.com/NitinPanwar10/gatorgroups/actions/workflows/ci.yml)
+
 A course hub for University of Florida students. Every course gets one page with three things:
 
 - **Study groups**: find or start a session (in person or online) and chat with the group live.
@@ -7,6 +9,12 @@ A course hub for University of Florida students. Every course gets one page with
 - **Textbook sharing**: sell, lend or give away books to students in the same course.
 
 Only `@ufl.edu` emails can sign up, and students confirm their address with a 6-digit code sent to their UF inbox.
+
+### Live demo: **[gatorgroups.onrender.com](https://gatorgroups.onrender.com)**
+
+Try it without signing up: log in as **alex@ufl.edu / password123**, then open a private window and log in as **priya@ufl.edu / password123**. Open the "Fibonacci heaps" group under COP 5536 in both to see the live chat, typing indicator and presence.
+
+> Hosted on Render's free plan, which sleeps after 15 minutes without visitors, so the first load can take about a minute. The demo accounts are shared, so please keep messages friendly.
 
 **Highlights**
 - Real-time group chat with presence, typing indicators, reconnect recovery and per-user rate limiting
@@ -180,7 +188,7 @@ scripts/          cluster.sh (two instances + nginx)
 
 ## API
 
-All routes except register and login need `Authorization: Bearer <token>`.
+All routes except register, verify, resend, login, forgot and reset need `Authorization: Bearer <token>`.
 
 | Method | Path | What it does |
 |---|---|---|
