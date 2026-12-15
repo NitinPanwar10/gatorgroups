@@ -118,6 +118,7 @@ async function setup(): Promise<VUser[]> {
       name: `Load User ${i}`,
       email: EMAIL(i),
       passwordHash: 'not-a-login', // these accounts can't log in with a password
+      emailVerified: true,
       courses: [course._id],
     })),
     { lean: true },

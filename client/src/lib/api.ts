@@ -26,6 +26,8 @@ export class ApiError extends Error {
     public status: number,
     message: string,
     public details?: Record<string, string[] | undefined>,
+    /** Machine-readable reason, e.g. "EMAIL_NOT_VERIFIED". */
+    public code?: string,
   ) {
     super(message);
   }
@@ -57,7 +59,7 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && token) onUnauthorized();
-    throw new ApiError(res.status, data.error ?? `Request failed (${res.status})`, data.details);
+    throw new ApiError(res.status, data.error ?? `Request failed (${res.status})`, data.details, data.code);
   }
   return data as T;
 }

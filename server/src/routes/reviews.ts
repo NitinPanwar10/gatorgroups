@@ -157,7 +157,7 @@ export function reviewsRouter(cache: Cache) {
     if (!existing) throw notFound('Review not found');
     if (existing.author.equals(me)) throw badRequest("You can't report your own review");
 
-    const updated = await Review.findByIdAndUpdate(id, { $addToSet: { reports: me } }, { new: true });
+    const updated = await Review.findByIdAndUpdate(id, { $addToSet: { reports: me } }, { returnDocument: 'after' });
     if (!updated) throw notFound('Review not found');
     if (!updated.hidden && updated.reports.length >= config.reviewReportThreshold) {
       updated.hidden = true;

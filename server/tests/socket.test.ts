@@ -6,13 +6,13 @@ import { createApp } from '../src/app.js';
 import { MemoryCache } from '../src/lib/cache.js';
 import { createSocketServer } from '../src/socket.js';
 import { Message } from '../src/models/Message.js';
-import { inHours, makeCourse, signUp, useTestDb } from './helpers.js';
+import { inHours, makeCourse, signUp, testMailer, useTestDb } from './helpers.js';
 
 useTestDb();
 
 /** Spins up the real HTTP + Socket.io server on a random port. */
 const realtime: { io?: ReturnType<typeof createSocketServer>['io'] } = {};
-const app = createApp({ cache: new MemoryCache(), realtime });
+const app = createApp({ cache: new MemoryCache(), realtime, mailer: testMailer });
 const server = http.createServer(app);
 const sockets = createSocketServer(server);
 realtime.io = sockets.io;

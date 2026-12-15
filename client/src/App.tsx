@@ -1,6 +1,8 @@
 import { Link, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/Layout';
 import { LoginPage, RegisterPage } from './pages/AuthPages';
+import { VerifyEmailPage } from './pages/VerifyEmailPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { CoursesPage } from './pages/CoursesPage';
 import { CoursePage } from './pages/CoursePage';
@@ -12,6 +14,8 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/verify" element={<VerifyEmailPage />} />
+      <Route path="/forgot" element={<ForgotPasswordPage />} />
       <Route element={<AppLayout />}>
         <Route index element={<DashboardPage />} />
         <Route path="courses" element={<CoursesPage />} />

@@ -67,8 +67,13 @@ async function seedDemo() {
     users.push(
       await User.findOneAndUpdate(
         { email: p.email },
-        { $setOnInsert: { ...p, passwordHash }, $addToSet: { courses: { $each: [ads._id, algo._id, dist._id] } } },
-        { upsert: true, new: true },
+        {
+          $setOnInsert: { ...p, passwordHash },
+          // Demo accounts skip email verification so anyone can try the app.
+          $set: { emailVerified: true },
+          $addToSet: { courses: { $each: [ads._id, algo._id, dist._id] } },
+        },
+        { upsert: true, returnDocument: 'after' },
       ),
     );
   }

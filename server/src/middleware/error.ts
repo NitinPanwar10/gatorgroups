@@ -11,7 +11,7 @@ export function notFoundHandler(req: Request, res: Response) {
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction) {
   if (err instanceof HttpError) {
-    return res.status(err.status).json({ error: err.message, details: err.details });
+    return res.status(err.status).json({ error: err.message, details: err.details, code: err.code });
   }
   if (err instanceof mongoose.Error.ValidationError) {
     const details = Object.fromEntries(Object.entries(err.errors).map(([k, v]) => [k, [v.message]]));

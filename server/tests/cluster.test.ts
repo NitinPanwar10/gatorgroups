@@ -5,7 +5,7 @@ import { io as connect, type Socket } from 'socket.io-client';
 import { createApp } from '../src/app.js';
 import { MemoryCache } from '../src/lib/cache.js';
 import { createSocketServer } from '../src/socket.js';
-import { inHours, makeCourse, signUp, useTestDb } from './helpers.js';
+import { inHours, makeCourse, signUp, testMailer, useTestDb } from './helpers.js';
 
 /**
  * Two server instances sharing one Redis, like two containers behind a load balancer.
@@ -18,7 +18,7 @@ useTestDb();
 
 function startInstance(instanceId: string) {
   const realtime: { io?: ReturnType<typeof createSocketServer>['io'] } = {};
-  const app = createApp({ cache: new MemoryCache(), realtime });
+  const app = createApp({ cache: new MemoryCache(), realtime, mailer: testMailer });
   const server = http.createServer(app);
   const sockets = createSocketServer(server, { redisUrl, instanceId });
   realtime.io = sockets.io;

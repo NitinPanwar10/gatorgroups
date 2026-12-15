@@ -5,7 +5,7 @@ import { ApiError, errorMessage } from '../lib/api';
 import { Button, Card, ErrorBanner, Field, Input } from '../components/ui';
 import { Logo } from '../components/Layout';
 
-function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
     <div className="flex min-h-screen">
       <div className="hidden flex-1 flex-col justify-between bg-uf-blue p-10 text-white lg:flex">
@@ -57,6 +57,11 @@ export function LoginPage() {
       await login(email, password);
       navigate(from, { replace: true });
     } catch (err) {
+      // Right password but the UF email was never confirmed: go to the code screen.
+      if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
+        navigate('/verify', { state: { email: email.trim().toLowerCase(), from } });
+        return;
+      }
       setError(errorMessage(err));
     } finally {
       setBusy(false);
@@ -73,6 +78,11 @@ export function LoginPage() {
         <Field label="Password">
           <Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
+        <div className="-mt-2 text-right">
+          <Link to="/forgot" state={{ email }} className="text-sm font-medium text-uf-blue hover:underline">
+            Forgot password?
+          </Link>
+        </div>
         <Button type="submit" className="w-full" loading={busy}>
           Log in
         </Button>
@@ -104,8 +114,12 @@ export function RegisterPage() {
     setBusy(true);
     setError(null);
     try {
-      await register(form.name, form.email, form.password);
-      navigate('/courses', { replace: true });
+      const result = await register(form.name, form.email, form.password);
+      if (result.needsVerification) {
+        navigate('/verify', { state: { email: result.email, emailSent: result.emailSent, from: '/courses' } });
+      } else {
+        navigate('/courses', { replace: true });
+      }
     } catch (err) {
       setError(err as Error);
     } finally {

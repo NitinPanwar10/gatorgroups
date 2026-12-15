@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { MemoryCache } from '../src/lib/cache.js';
+import type { CodePurpose, Mailer } from '../src/lib/mailer.js';
 import { Course } from '../src/models/Course.js';
 
 /** Connects to the test database and wipes it before each test. */
@@ -25,9 +26,33 @@ export function useTestDb() {
   });
 }
 
-export function makeApp() {
+/** Records verification codes instead of emailing them. */
+export class TestMailer implements Mailer {
+  codes = new Map<string, string>();
+  sent: { email: string; code: string; purpose: CodePurpose }[] = [];
+  fail = false;
+  async sendCode(to: { email: string }, code: string, purpose: CodePurpose) {
+    if (this.fail) throw new Error('mail provider down');
+    this.codes.set(to.email, code);
+    this.sent.push({ email: to.email, code, purpose });
+  }
+  /** How many emails went to this address. */
+  countFor(email: string) {
+    return this.sent.filter((m) => m.email === email.toLowerCase()).length;
+  }
+  codeFor(email: string) {
+    const code = this.codes.get(email.toLowerCase());
+    if (!code) throw new Error(`no code was sent to ${email}`);
+    return code;
+  }
+}
+
+/** Shared by every app built in tests, so signUp() can read the codes. */
+export const testMailer = new TestMailer();
+
+export function makeApp(opts: { requireEmailVerification?: boolean } = {}) {
   const cache = new MemoryCache();
-  return { app: createApp({ cache }), cache };
+  return { app: createApp({ cache, mailer: testMailer, ...opts }), cache, mailer: testMailer };
 }
 
 let counter = 0;
@@ -36,8 +61,11 @@ let counter = 0;
 export async function signUp(app: ReturnType<typeof makeApp>['app'], name = 'Test Gator') {
   counter += 1;
   const email = `user${counter}_${Date.now()}@ufl.edu`;
-  const res = await request(app).post('/api/auth/register').send({ name, email, password: 'password123' });
-  if (res.status !== 201) throw new Error(`signUp failed: ${res.status} ${JSON.stringify(res.body)}`);
+  const reg = await request(app).post('/api/auth/register').send({ name, email, password: 'password123' });
+  if (reg.status !== 201) throw new Error(`signUp failed: ${reg.status} ${JSON.stringify(reg.body)}`);
+  // Full sign-up: register, then confirm the emailed code to get a token.
+  const res = await request(app).post('/api/auth/verify').send({ email, code: testMailer.codeFor(email) });
+  if (res.status !== 200) throw new Error(`verify failed: ${res.status} ${JSON.stringify(res.body)}`);
   const token: string = res.body.token;
   const auth = { Authorization: `Bearer ${token}` };
   return {

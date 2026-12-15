@@ -30,6 +30,14 @@ export const config = {
   logLevel: process.env.LOG_LEVEL || (nodeEnv === 'test' ? 'silent' : 'info'),
   /** If set, GET /metrics needs "Authorization: Bearer <token>". Required in production. */
   metricsToken: process.env.METRICS_TOKEN || undefined,
+  /** Students must confirm their UF email with a 6-digit code before they can log in. */
+  requireEmailVerification: process.env.REQUIRE_EMAIL_VERIFICATION !== 'false',
+  /** Brevo (brevo.com) sends the codes over HTTPS. Without a key, codes are printed in the server log. */
+  brevoApiKey: process.env.BREVO_API_KEY || undefined,
+  mailFrom: {
+    email: process.env.MAIL_FROM_EMAIL || 'no-reply@example.com',
+    name: process.env.MAIL_FROM_NAME || 'GatorGroups',
+  },
 };
 
 if (config.isProd && config.jwtSecret === 'dev-only-secret-change-me') {

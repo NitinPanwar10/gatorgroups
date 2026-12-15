@@ -8,6 +8,7 @@ import rateLimit from 'express-rate-limit';
 import mongoose from 'mongoose';
 import { config } from './config.js';
 import type { Cache } from './lib/cache.js';
+import { createMailer, type Mailer } from './lib/mailer.js';
 import type { AppServer } from './socket.js';
 import { authRouter } from './routes/auth.js';
 import { coursesRouter } from './routes/courses.js';
@@ -23,9 +24,17 @@ export interface AppDeps {
   cache: Cache;
   /** Filled in after the HTTP server exists; routes read it at request time. */
   realtime?: { io?: AppServer };
+  /** Defaults to Brevo (BREVO_API_KEY) or the server log. Tests pass a recorder. */
+  mailer?: Mailer;
+  requireEmailVerification?: boolean;
 }
 
-export function createApp({ cache, realtime = {} }: AppDeps) {
+export function createApp({
+  cache,
+  realtime = {},
+  mailer = createMailer(),
+  requireEmailVerification = config.requireEmailVerification,
+}: AppDeps) {
   const app = express();
 
   app.set('trust proxy', 1); // behind Render/Railway's load balancer
@@ -68,7 +77,7 @@ export function createApp({ cache, realtime = {} }: AppDeps) {
   });
 
   app.use('/api', limiter(300, 60_000)); // 300 requests/min per IP overall
-  app.use('/api/auth', limiter(20, 15 * 60_000), authRouter()); // slows down password guessing
+  app.use('/api/auth', limiter(30, 15 * 60_000), authRouter({ mailer, requireEmailVerification })); // slows down password and code guessing
   app.use('/api/me', meRouter());
   app.use('/api/courses/:code/groups', courseGroupsRouter());
   app.use('/api/courses/:code/reviews', courseReviewsRouter(cache));

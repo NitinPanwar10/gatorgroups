@@ -6,13 +6,14 @@ A course hub for University of Florida students. Every course gets one page with
 - **Course and professor reviews**: anonymous ratings for difficulty, workload and "would take again", broken down by professor.
 - **Textbook sharing**: sell, lend or give away books to students in the same course.
 
-Only `@ufl.edu` emails can sign up.
+Only `@ufl.edu` emails can sign up, and students confirm their address with a 6-digit code sent to their UF inbox.
 
 **Highlights**
 - Real-time group chat with presence, typing indicators, reconnect recovery and per-user rate limiting
+- UF email verification and password reset with one-time codes (hashed, expiring, attempt-limited)
 - Load-tested at **3,000 concurrent WebSocket users and 3,000 messages/s, 8 ms p95 latency** ([results](#load-test))
 - Scales horizontally: two instances behind nginx share chat rooms through Redis pub/sub
-- 40 integration tests (including real WebSocket and two-instance tests) run in CI on every push
+- 59 tests (including real WebSocket and two-instance tests) run in CI on every push
 - Structured logs and Prometheus metrics
 
 **Stack:** TypeScript · React 19 · Vite · Tailwind CSS · TanStack Query · Node.js · Express 5 · MongoDB (Mongoose) · Socket.io · Redis · nginx · Prometheus metrics · pino · Docker · GitHub Actions · Vitest
@@ -37,20 +38,22 @@ npm run seed:demo                # course catalogue + demo users, groups, review
 npm run dev                      # API on :4000, React app on http://localhost:5173
 ```
 
-Log in as **alex@ufl.edu / password123**. To try the live chat, open a second browser (or a private window), log in as **priya@ufl.edu / password123**, and open the same group. Both are in the "Fibonacci heaps" group for COP 5536.
+Log in as **alex@ufl.edu / password123** (demo accounts are already verified). When you sign up a new account locally, the verification code is printed in the server terminal. To try the live chat, open a second browser (or a private window), log in as **priya@ufl.edu / password123**, and open the same group. Both are in the "Fibonacci heaps" group for COP 5536.
 
 Don't want to install MongoDB? Create a free MongoDB Atlas cluster and put its connection string in `MONGO_URL`. Leave `REDIS_URL` empty and the server falls back to an in-memory cache.
 
 ## Tests
 
 ```bash
-npm test                                          # 36 tests
-TEST_REDIS_URL=redis://localhost:6379 npm test    # all 40, including Redis and the two-instance test
+npm test                                          # 55 tests
+TEST_REDIS_URL=redis://localhost:6379 npm test    # all 59, including Redis and the two-instance test
 ```
 
-40 tests run against a real (throwaway) MongoDB, started automatically by `mongodb-memory-server`. The first run downloads a MongoDB binary, so it takes a minute. They cover:
+59 tests run against a real (throwaway) MongoDB, started automatically by `mongodb-memory-server`. The first run downloads a MongoDB binary, so it takes a minute. They cover:
 
 - auth (UF-only emails, look-alike domains, same error for wrong password and unknown email)
+- email verification: codes stored hashed, single use, 15-minute expiry, dead after 5 wrong guesses, one resend a minute, no account enumeration, and an email-provider outage
+- password reset: the old password stops working, sign-up codes can't be used as reset codes, unknown emails get the same answer, and a reset also verifies an unverified account
 - the capacity race: 5 students joining a group with 2 free seats at once, exactly 2 succeed
 - ownership hand-over when the organiser leaves, cascade delete of chat
 - review anonymity, one review per student per professor, the per-professor aggregates, report → auto-hide
@@ -72,7 +75,11 @@ The `Dockerfile` builds one image that serves both the API and the React app, so
    - `REDIS_URL`: your Redis URL
    - `JWT_SECRET`: a long random string (`node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`)
    - `CLIENT_ORIGIN`: your Render URL, e.g. `https://gatorgroups.onrender.com`
-4. Seed the courses once from your laptop: `MONGO_URL="<atlas string>" npm run seed`.
+   - `PORT`: `4000`
+   - `BREVO_API_KEY` and `MAIL_FROM_EMAIL`: for the verification emails (see below)
+4. Seed the courses once from your laptop: `MONGO_URL="<atlas string>" npm run seed:demo`.
+
+**Verification emails.** Render's free plan blocks outgoing SMTP, so the codes go out through Brevo's HTTPS API (free: 300 emails/day). Create a Brevo account, verify your sending address under *Senders*, create an API key under *SMTP & API*, then set `BREVO_API_KEY` and `MAIL_FROM_EMAIL` on Render. Without a key the codes only appear in the server log. Codes sent from a Gmail address can land in UF's Junk folder (the app tells students to check it); a custom domain with SPF/DKIM fixes that.
 
 To run the full production image locally: `docker compose up --build`, then open http://localhost:4000.
 
@@ -145,9 +152,11 @@ server/src/
   lib/cache.ts    Cache interface with Redis and in-memory implementations
   lib/logger.ts   Structured logging (pino)
   lib/metrics.ts  Prometheus metrics
+  lib/verification.ts  One-time codes for email verification and password reset
+  lib/mailer.ts   Sends codes through Brevo's HTTPS API (or the log in development)
   seed.ts         Course catalogue and demo data
 server/loadtest/  Chat load test
-server/tests/     40 integration tests
+server/tests/     59 tests
 client/src/
   pages/          Dashboard, Courses, Course (3 tabs), Group (details + chat), Login/Register
   hooks/useGroupChat.ts   All chat state: history, live messages, presence, reconnects
@@ -164,6 +173,7 @@ scripts/          cluster.sh (two instances + nginx)
 - **Caching with explicit invalidation.** Course search results (5 min) and review summaries (10 min) are cached. Every write deletes the exact keys it affects: a new course clears `courses:list:*` (using `SCAN`, not `KEYS`, so Redis is never blocked), and a review write clears that course's summary. If Redis is down, requests still work and just skip the cache.
 - **Indexes match the queries.** `{course, meetingTime}` for "upcoming groups in this course", `{group, createdAt: -1}` for chat history, and a unique `{course, author, professorKey}` index that enforces one review per student per professor at the database level.
 - **Chat history uses cursor pagination** (`?before=<timestamp>`) instead of `skip`, so it stays fast however long a chat gets and never duplicates or skips messages while new ones arrive.
+- **Email verification without storing secrets.** Codes are 6 random digits from a cryptographic RNG, stored only as an HMAC, compared in constant time, valid for 15 minutes, dead after 5 wrong guesses, and resendable once a minute. Registering doesn't log you in; `/verify` issues the token. `/resend` answers the same way for unknown emails, so it can't reveal who has an account. An unverified account can be re-registered by the real owner, so nobody can squat an address they don't control. Password reset reuses the same codes, but every code is tagged with its purpose, so a sign-up code can never reset a password, and `/forgot` always answers `{ ok: true }`.
 - **Privacy.** Reviews never include the author. Online meeting links are only sent to group members. Login returns the same error, after the same bcrypt work, whether or not the email exists, so it can't be used to find out who has an account.
 - **Abuse protection.** Rate limits on the API overall and on auth specifically, a per-socket limit of 10 messages per 10 seconds, input validation with Zod on every endpoint, and reviews hide automatically after 3 unique reports.
 - **Reconnects.** The client rejoins its chat room and re-fetches the latest messages on every reconnect, merging by message id, so dropped Wi-Fi never loses or duplicates messages.
@@ -174,7 +184,12 @@ All routes except register and login need `Authorization: Bearer <token>`.
 
 | Method | Path | What it does |
 |---|---|---|
-| POST | `/api/auth/register` · `/api/auth/login` | Returns `{ token, user }` |
+| POST | `/api/auth/register` | Creates the account and emails a 6-digit code |
+| POST | `/api/auth/verify` | Checks the code, returns `{ token, user }` |
+| POST | `/api/auth/resend` | Sends a new code (at most once a minute) |
+| POST | `/api/auth/login` | Returns `{ token, user }`, or 403 `EMAIL_NOT_VERIFIED` |
+| POST | `/api/auth/forgot` | Emails a password reset code (same answer for unknown emails) |
+| POST | `/api/auth/reset` | Code + new password, returns `{ token, user }` |
 | GET/PATCH | `/api/auth/me` | Current user / update name or major |
 | GET | `/api/me/dashboard` | My courses, my upcoming groups |
 | GET/POST | `/api/courses?q=` | Search / add a course |
@@ -194,11 +209,11 @@ All routes except register and login need `Authorization: Bearer <token>`.
 
 ## Ideas for later
 
-- Email verification (send a code to the @ufl.edu address) and password reset
 - Direct messages between a buyer and a seller instead of email
 - Notifications: "a group was created in your course", reminders an hour before a session
 - Club and event listings
 - Moderator dashboard for reported reviews
+- Log out other devices after a password reset (tokens are stateless JWTs that expire after 7 days)
 
 The seeded course list is a starting set. Check the titles against the UF catalogue, and students can add any missing course in the app. Demo professors are made-up names.
 

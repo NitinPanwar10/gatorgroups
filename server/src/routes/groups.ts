@@ -143,7 +143,7 @@ export function groupsRouter(realtime: { io?: AppServer } = {}) {
     const updated = await Group.findOneAndUpdate(
       { _id: id, members: { $ne: me }, $expr: { $lt: [{ $size: '$members' }, '$capacity'] } },
       { $addToSet: { members: me } },
-      { new: true },
+      { returnDocument: 'after' },
     );
     if (!updated) {
       const group = await Group.findById(id).lean();
