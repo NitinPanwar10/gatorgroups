@@ -21,7 +21,7 @@ Try it without signing up: log in as **alex@ufl.edu / password123**, then open a
 - UF email verification and password reset with one-time codes (hashed, expiring, attempt-limited)
 - Load-tested at **3,000 concurrent WebSocket users and 3,000 messages/s, 8 ms p95 latency** ([results](#load-test))
 - Scales horizontally: two instances behind nginx share chat rooms through Redis pub/sub
-- 59 tests (including real WebSocket and two-instance tests) run in CI on every push
+- 63 tests (including real WebSocket and two-instance tests) run in CI on every push
 - Structured logs and Prometheus metrics
 
 **Stack:** TypeScript · React 19 · Vite · Tailwind CSS · TanStack Query · Node.js · Express 5 · MongoDB (Mongoose) · Socket.io · Redis · nginx · Prometheus metrics · pino · Docker · GitHub Actions · Vitest
@@ -53,11 +53,11 @@ Don't want to install MongoDB? Create a free MongoDB Atlas cluster and put its c
 ## Tests
 
 ```bash
-npm test                                          # 55 tests
-TEST_REDIS_URL=redis://localhost:6379 npm test    # all 59, including Redis and the two-instance test
+npm test                                          # 59 tests
+TEST_REDIS_URL=redis://localhost:6379 npm test    # all 63, including Redis and the two-instance test
 ```
 
-59 tests run against a real (throwaway) MongoDB, started automatically by `mongodb-memory-server`. The first run downloads a MongoDB binary, so it takes a minute. They cover:
+63 tests run against a real (throwaway) MongoDB, started automatically by `mongodb-memory-server`. The first run downloads a MongoDB binary, so it takes a minute. They cover:
 
 - auth (UF-only emails, look-alike domains, same error for wrong password and unknown email)
 - email verification: codes stored hashed, single use, 15-minute expiry, dead after 5 wrong guesses, one resend a minute, no account enumeration, and an email-provider outage
@@ -163,8 +163,9 @@ server/src/
   lib/verification.ts  One-time codes for email verification and password reset
   lib/mailer.ts   Sends codes through Brevo's HTTPS API (or the log in development)
   seed.ts         Course catalogue and demo data
+  lib/demo.ts     Keeps the demo accounts' study groups a few weeks in the future
 server/loadtest/  Chat load test
-server/tests/     59 tests
+server/tests/     63 tests
 client/src/
   pages/          Dashboard, Courses, Course (3 tabs), Group (details + chat), Login/Register
   hooks/useGroupChat.ts   All chat state: history, live messages, presence, reconnects
@@ -223,6 +224,6 @@ All routes except register, verify, resend, login, forgot and reset need `Author
 - Moderator dashboard for reported reviews
 - Log out other devices after a password reset (tokens are stateless JWTs that expire after 7 days)
 
-The seeded course list is a starting set. Check the titles against the UF catalogue, and students can add any missing course in the app. Demo professors are made-up names.
+The demo study groups are always scheduled about three weeks ahead: the server moves them forward on startup when they get within a week, and `npm run seed:demo` resets them. The seeded course list is a starting set. Check the titles against the UF catalogue, and students can add any missing course in the app. Demo professors are made-up names.
 
 *Not affiliated with the University of Florida.*

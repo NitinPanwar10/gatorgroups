@@ -5,10 +5,12 @@ import { createApp } from './app.js';
 import { createCache } from './lib/cache.js';
 import { createSocketServer } from './socket.js';
 import { logger } from './lib/logger.js';
+import { refreshDemoGroupsInBackground } from './lib/demo.js';
 
 async function main() {
   await mongoose.connect(config.mongoUrl);
   logger.info('database connected');
+  refreshDemoGroupsInBackground(); // keeps the public demo's study groups in the future
 
   const cache = createCache(config.redisUrl);
   logger.info(`cache: ${config.redisUrl ? 'Redis' : 'in-memory'}`);

@@ -15,6 +15,7 @@ import { Message } from './models/Message.js';
 import { Review } from './models/Review.js';
 import { Textbook } from './models/Textbook.js';
 import { professorKey } from './routes/reviews.js';
+import { DEMO_GROUPS, demoMeetingTime, refreshDemoGroupTimes } from './lib/demo.js';
 
 const COURSES: [code: string, title: string, department: string][] = [
   ['COP3502C', 'Programming Fundamentals 1', 'CISE'],
@@ -42,8 +43,6 @@ const COURSES: [code: string, title: string, department: string][] = [
   ['ECO2013', 'Principles of Macroeconomics', 'Economics'],
   ['ENC1101', 'Expository and Argumentative Writing', 'English'],
 ];
-
-const inHours = (h: number) => new Date(Date.now() + h * 60 * 60 * 1000);
 
 async function seedCourses() {
   for (const [code, title, department] of COURSES) {
@@ -79,45 +78,31 @@ async function seedDemo() {
   }
   const [alex, priya, marcus] = users as [NonNullable<(typeof users)[0]>, NonNullable<(typeof users)[0]>, NonNullable<(typeof users)[0]>];
 
-  if (!(await Group.exists({ course: ads._id }))) {
-    const g1 = await Group.create({
-      course: ads._id,
-      owner: alex._id,
-      members: [alex._id, priya._id],
-      title: 'Fibonacci heaps + amortized analysis',
-      description: 'Working through past exam questions before Exam 3. Bring your notes.',
-      meetingTime: inHours(26),
-      durationMins: 120,
-      isOnline: false,
-      location: 'Marston Science Library, 2nd floor',
-      capacity: 6,
+  // Demo study groups: create any that are missing, then schedule all of them a
+  // few weeks ahead (see lib/demo.ts). Re-running the seed refreshes the times.
+  const byEmail = new Map(users.map((u) => [u!.email, u!._id]));
+  const courseByCode = new Map([ads, algo, dist].map((c) => [c.code, c._id]));
+  for (const spec of DEMO_GROUPS) {
+    const owner = byEmail.get(spec.owner)!;
+    const { owner: _o, members, course, daysAhead, ...fields } = spec;
+    const existing = await Group.findOne({ owner, title: spec.title });
+    if (existing) continue;
+    const group = await Group.create({
+      ...fields,
+      course: courseByCode.get(course),
+      owner,
+      members: members.map((e) => byEmail.get(e)!),
+      meetingTime: demoMeetingTime(daysAhead),
     });
-    await Group.create({
-      course: ads._id,
-      owner: priya._id,
-      members: [priya._id],
-      title: 'Late-night B+ tree practice',
-      meetingTime: inHours(50),
-      durationMins: 90,
-      isOnline: true,
-      meetingLink: 'https://ufl.zoom.us/j/0000000000',
-      capacity: 10,
-    });
-    await Group.create({
-      course: algo._id,
-      owner: marcus._id,
-      members: [marcus._id, alex._id],
-      title: 'Network flow reductions',
-      meetingTime: inHours(72),
-      isOnline: false,
-      location: 'CSE Building, E404',
-      capacity: 5,
-    });
-    await Message.create([
-      { group: g1._id, sender: alex._id, body: 'Hey! I booked a table near the windows.' },
-      { group: g1._id, sender: priya._id, body: "Nice. I'll bring the Fall 2023 exam." },
-    ]);
+    if (spec.title.startsWith('Fibonacci')) {
+      await Message.create([
+        { group: group._id, sender: alex._id, body: 'Hey! I booked a table near the windows.' },
+        { group: group._id, sender: priya._id, body: "Nice. I'll bring the Fall 2023 exam." },
+      ]);
+    }
   }
+  const moved = await refreshDemoGroupTimes({ force: true });
+  console.log(`[seed] demo groups scheduled about 3 weeks ahead (${moved} moved)`);
 
   if (!(await Review.exists({ course: ads._id }))) {
     const reviews = [
