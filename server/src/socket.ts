@@ -8,6 +8,8 @@ import { User } from './models/User.js';
 import { Group } from './models/Group.js';
 import { Message } from './models/Message.js';
 import { messageDTO, type PopulatedMessage } from './routes/groups.js';
+import { Conversation } from './models/Conversation.js';
+import type { dmMessageDTO } from './routes/dms.js';
 import { config } from './config.js';
 import { logger } from './lib/logger.js';
 import { chatHandleDuration, chatMessages, socketsConnected } from './lib/metrics.js';
@@ -21,6 +23,7 @@ import { chatHandleDuration, chatMessages, socketsConnected } from './lib/metric
  */
 
 type MessageDTO = ReturnType<typeof messageDTO>;
+type DmMessageDTO = ReturnType<typeof dmMessageDTO>;
 type UserRef = { id: string; name: string };
 export type Ack = (res: { ok: true; message?: MessageDTO; instance?: string } | { ok: false; error: string }) => void;
 
@@ -31,6 +34,7 @@ export interface ClientToServerEvents {
   'group:leave': (p: { groupId: string }, ack: Ack) => void;
   'message:send': (p: { groupId: string; body: string }, ack: Ack) => void;
   typing: (p: { groupId: string }) => void;
+  'dm:typing': (p: { conversationId: string }) => void;
 }
 
 export interface ServerToClientEvents {
@@ -39,6 +43,12 @@ export interface ServerToClientEvents {
   typing: (p: { groupId: string; user: UserRef }) => void;
   'group:members': (p: { groupId: string; memberCount: number }) => void;
   'group:deleted': (p: { groupId: string }) => void;
+  'dm:message': (m: DmMessageDTO) => void;
+  'dm:typing': (p: { conversationId: string; user: UserRef }) => void;
+  /** A thread changed (accepted, declined, blocked): refetch it. */
+  'dm:updated': (p: { conversationId: string }) => void;
+  /** I read a thread in another tab: refresh the unread badge. */
+  'dm:read': (p: { conversationId: string }) => void;
 }
 
 interface SocketData {
@@ -190,6 +200,21 @@ export function createSocketServer(httpServer: HttpServer, opts: SocketServerOpt
         socket.to(room(groupId)).emit('typing', { groupId, user: { id: userId, name: socket.data.name } });
       }
     });
+
+    // DM typing indicator: only to the other member, and only if neither blocked the other.
+    socket.on('dm:typing', (p) =>
+      safe(undefined, async () => {
+        const conversationId = p?.conversationId;
+        if (typeof conversationId !== 'string' || !isValidObjectId(conversationId)) return;
+        const conv = await Conversation.findOne({ _id: conversationId, 'members.user': userId, status: { $ne: 'declined' } })
+          .select('members.user')
+          .lean();
+        const other = conv?.members.map((m) => m.user.toString()).find((u) => u !== userId);
+        if (!other) return;
+        if (await User.exists({ $or: [{ _id: userId, blocked: other }, { _id: other, blocked: userId }] })) return;
+        socket.to(`user:${other}`).emit('dm:typing', { conversationId, user: { id: userId, name: socket.data.name } });
+      }),
+    );
 
     // "disconnecting" fires while the socket still knows its rooms.
     socket.on('disconnecting', () => {

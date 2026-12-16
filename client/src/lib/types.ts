@@ -98,3 +98,24 @@ export interface Textbook {
   seller: UserRef & { email: string };
   isMine: boolean;
 }
+
+export type DmStatus = 'active' | 'request_sent' | 'request_received' | 'declined';
+
+export interface DmConversation {
+  id: string;
+  other: UserRef;
+  status: DmStatus;
+  context: string | null;
+  lastMessage: { body: string; fromMe: boolean; createdAt: string } | null;
+  lastMessageAt: string | null;
+  unread: number;
+  blockedByMe: boolean;
+}
+
+export interface DirectMessage {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  body: string;
+  createdAt: string;
+}

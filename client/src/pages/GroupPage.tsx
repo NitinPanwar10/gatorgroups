@@ -7,6 +7,7 @@ import type { Group, UserRef } from '../lib/types';
 import { chatTime, formatMeeting } from '../lib/format';
 import { useGroupChat } from '../hooks/useGroupChat';
 import { Avatar, Badge, Button, Card, ErrorBanner, PageLoader, Spinner, cx } from '../components/ui';
+import { MessageButton } from '../components/MessageButton';
 
 export function GroupPage() {
   const { id = '' } = useParams();
@@ -108,7 +109,15 @@ export function GroupPage() {
           <h2 className="mb-3 text-sm font-semibold">Members</h2>
           <ul className="space-y-2">
             {group.members?.map((m) => (
-              <MemberRow key={m.id} user={m} owner={m.id === group.owner.id} online={onlineIds.has(m.id)} />
+              <MemberRow
+                key={m.id}
+                user={m}
+                owner={m.id === group.owner.id}
+                online={onlineIds.has(m.id)}
+                groupId={group.id}
+                // Members can message each other; anyone can send the organiser a request.
+                message={group.isMember ? 'Message' : m.id === group.owner.id ? 'Ask organiser' : undefined}
+              />
             ))}
           </ul>
         </Card>
@@ -133,7 +142,19 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 );
 
-function MemberRow({ user, owner, online }: { user: UserRef; owner: boolean; online: boolean }) {
+function MemberRow({
+  user,
+  owner,
+  online,
+  groupId,
+  message,
+}: {
+  user: UserRef;
+  owner: boolean;
+  online: boolean;
+  groupId: string;
+  message?: string;
+}) {
   return (
     <li className="flex items-center gap-3">
       <span className="relative">
@@ -145,6 +166,11 @@ function MemberRow({ user, owner, online }: { user: UserRef; owner: boolean; onl
       </span>
       <span className="text-sm">{user.name}</span>
       {owner && <Badge color="orange">Organiser</Badge>}
+      {message && (
+        <span className="ml-auto">
+          <MessageButton userId={user.id} groupId={groupId} label={message} variant="ghost" />
+        </span>
+      )}
     </li>
   );
 }

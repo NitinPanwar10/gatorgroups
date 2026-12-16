@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../lib/api';
 import type { Condition, ListingType, Textbook } from '../../lib/types';
 import { CONDITION_LABELS, LISTING_LABELS } from '../../lib/format';
+import { MessageButton } from '../../components/MessageButton';
 import { Badge, Button, Card, EmptyState, ErrorBanner, Field, Input, PageLoader, Select, Textarea, buttonClass } from '../../components/ui';
 
 export function TextbooksTab({ code, courseLabel }: { code: string; courseLabel: string }) {
@@ -99,9 +100,12 @@ function TextbookCard({ book: t, code, courseLabel }: { book: Textbook; code: st
           </div>
         ) : (
           t.status === 'available' && (
-            <a className={buttonClass('primary', 'sm')} href={`mailto:${t.seller.email}?subject=${subject}&body=${body}`}>
-              Email seller
-            </a>
+            <div className="flex items-start gap-1">
+              <a className={buttonClass('ghost', 'sm')} href={`mailto:${t.seller.email}?subject=${subject}&body=${body}`}>
+                Email
+              </a>
+              <MessageButton userId={t.seller.id} textbookId={t.id} label="Message seller" variant="primary" />
+            </div>
           )
         )}
       </div>

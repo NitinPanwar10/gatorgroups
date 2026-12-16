@@ -16,6 +16,7 @@ import { courseGroupsRouter, groupsRouter } from './routes/groups.js';
 import { courseReviewsRouter, reviewsRouter } from './routes/reviews.js';
 import { courseTextbooksRouter, textbooksRouter } from './routes/textbooks.js';
 import { meRouter } from './routes/me.js';
+import { dmsRouter } from './routes/dms.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { logger } from './lib/logger.js';
 import { httpMetrics, metricsHandler } from './lib/metrics.js';
@@ -86,6 +87,7 @@ export function createApp({
   app.use('/api/groups', groupsRouter(realtime));
   app.use('/api/reviews', reviewsRouter(cache));
   app.use('/api/textbooks', textbooksRouter());
+  app.use('/api/dms', dmsRouter(realtime));
   app.use('/api', notFoundHandler);
 
   // Single-container deploy: serve the built React app and let React Router handle URLs.

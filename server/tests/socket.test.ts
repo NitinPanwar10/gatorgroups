@@ -114,4 +114,38 @@ describe('real-time chat', () => {
     expect(results.filter((r) => r.ok)).toHaveLength(10);
     expect(results.at(-1)).toMatchObject({ ok: false, error: 'Slow down a little' });
   });
+
+  it('pushes direct messages and DM typing to the other person only', async () => {
+    await makeCourse('CEN5035', 'Software Engineering');
+    const alice = await signUp(app, 'Alice');
+    const bob = await signUp(app, 'Bob');
+    const eve = await signUp(app, 'Eve');
+    const { body } = await alice.post('/api/courses/CEN5035/groups', {
+      title: 'Design patterns',
+      meetingTime: inHours(5),
+      location: 'Marston',
+    });
+    await bob.post(`/api/groups/${body.group.id}/join`);
+    const conv = (await alice.post('/api/dms', { userId: bob.user.id })).body.conversation.id as string;
+
+    const [a, b, e] = await Promise.all([client(alice.token), client(bob.token), client(eve.token)]);
+    let eveGotSomething = false;
+    e.on('dm:message', () => (eveGotSomething = true));
+    e.on('dm:typing', () => (eveGotSomething = true));
+
+    const typing = next<{ conversationId: string; user: { name: string } }>(b, 'dm:typing');
+    a.emit('dm:typing', { conversationId: conv });
+    expect(await typing).toMatchObject({ conversationId: conv, user: { name: 'Alice' } });
+
+    const arrived = next<{ body: string; conversationId: string }>(b, 'dm:message');
+    const echoed = next<{ body: string }>(a, 'dm:message'); // the sender's other tabs get it too
+    await alice.post(`/api/dms/${conv}/messages`, { body: 'hi bob' });
+    expect(await arrived).toMatchObject({ body: 'hi bob', conversationId: conv });
+    expect((await echoed).body).toBe('hi bob');
+
+    // Eve isn't in the thread: her typing goes nowhere and she receives nothing.
+    e.emit('dm:typing', { conversationId: conv });
+    await new Promise((r) => setTimeout(r, 200));
+    expect(eveGotSomething).toBe(false);
+  });
 });

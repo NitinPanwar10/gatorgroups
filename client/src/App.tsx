@@ -7,6 +7,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { CoursesPage } from './pages/CoursesPage';
 import { CoursePage } from './pages/CoursePage';
 import { GroupPage } from './pages/GroupPage';
+import { MessagesPage } from './pages/MessagesPage';
 import { EmptyState } from './components/ui';
 
 export default function App() {
@@ -21,6 +22,8 @@ export default function App() {
         <Route path="courses" element={<CoursesPage />} />
         <Route path="courses/:code" element={<CoursePage />} />
         <Route path="groups/:id" element={<GroupPage />} />
+        <Route path="messages" element={<MessagesPage />} />
+        <Route path="messages/:id" element={<MessagesPage />} />
         <Route
           path="*"
           element={

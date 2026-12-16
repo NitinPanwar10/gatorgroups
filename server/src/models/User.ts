@@ -15,6 +15,8 @@ export interface IUser {
   verifyLastSentAt?: Date;
   major?: string;
   courses: Types.ObjectId[];
+  /** People this user blocked from messaging them. */
+  blocked: Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -32,6 +34,7 @@ const userSchema = new Schema<IUser>(
     verifyLastSentAt: { type: Date, select: false },
     major: { type: String, trim: true, maxlength: 80 },
     courses: [{ type: Schema.Types.ObjectId, ref: 'Course' }],
+    blocked: [{ type: Schema.Types.ObjectId, ref: 'User' }],
   },
   { timestamps: true },
 );
