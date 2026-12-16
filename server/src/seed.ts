@@ -15,7 +15,7 @@ import { Message } from './models/Message.js';
 import { Review } from './models/Review.js';
 import { Textbook } from './models/Textbook.js';
 import { professorKey } from './routes/reviews.js';
-import { DEMO_GROUPS, demoMeetingTime, refreshDemoGroupTimes } from './lib/demo.js';
+import { DEMO_GROUPS, demoMeetingTime, refreshDemoGroupTimes, renameLegacyDemoAccount } from './lib/demo.js';
 
 const COURSES: [code: string, title: string, department: string][] = [
   ['COP3502C', 'Programming Fundamentals 1', 'CISE'],
@@ -52,10 +52,12 @@ async function seedCourses() {
 }
 
 async function seedDemo() {
+  // Older databases have the second demo account as priya@ufl.edu: rename it instead of adding a new one.
+  await renameLegacyDemoAccount();
   const passwordHash = await bcrypt.hash('password123', 10);
   const people = [
     { name: 'Alex Gator', email: 'alex@ufl.edu', major: 'Computer Science' },
-    { name: 'Priya Shah', email: 'priya@ufl.edu', major: 'Computer Science' },
+    { name: 'Nandani Rai', email: 'nandani@ufl.edu', major: 'Computer Science' },
     { name: 'Marcus Lee', email: 'marcus@ufl.edu', major: 'Computer Engineering' },
   ];
   const [ads, algo, dist] = await Promise.all(
@@ -76,7 +78,7 @@ async function seedDemo() {
       ),
     );
   }
-  const [alex, priya, marcus] = users as [NonNullable<(typeof users)[0]>, NonNullable<(typeof users)[0]>, NonNullable<(typeof users)[0]>];
+  const [alex, nandani, marcus] = users as [NonNullable<(typeof users)[0]>, NonNullable<(typeof users)[0]>, NonNullable<(typeof users)[0]>];
 
   // Demo study groups: create any that are missing, then schedule all of them a
   // few weeks ahead (see lib/demo.ts). Re-running the seed refreshes the times.
@@ -97,7 +99,7 @@ async function seedDemo() {
     if (spec.title.startsWith('Fibonacci')) {
       await Message.create([
         { group: group._id, sender: alex._id, body: 'Hey! I booked a table near the windows.' },
-        { group: group._id, sender: priya._id, body: "Nice. I'll bring the Fall 2023 exam." },
+        { group: group._id, sender: nandani._id, body: "Nice. I'll bring the Fall 2023 exam." },
       ]);
     }
   }
@@ -107,7 +109,7 @@ async function seedDemo() {
   if (!(await Review.exists({ course: ads._id }))) {
     const reviews = [
       { author: alex, professor: 'Dr. Jordan Rivera', rating: 5, difficulty: 4, workloadHours: 10, wouldTakeAgain: true, comment: 'Hard but you really learn the data structures. Do the practice exams.' },
-      { author: priya, professor: 'Dr. Jordan Rivera', rating: 4, difficulty: 5, workloadHours: 12, wouldTakeAgain: true, comment: 'Exams are about tracing operations by hand. The programming project takes longer than you think.' },
+      { author: nandani, professor: 'Dr. Jordan Rivera', rating: 4, difficulty: 5, workloadHours: 12, wouldTakeAgain: true, comment: 'Exams are about tracing operations by hand. The programming project takes longer than you think.' },
       { author: marcus, professor: 'Dr. Sam Patel', rating: 3, difficulty: 3, workloadHours: 7, wouldTakeAgain: false, comment: 'Lectures move fast. Read the slides before class.' },
     ];
     await Review.create(
@@ -124,7 +126,7 @@ async function seedDemo() {
   if (!(await Textbook.exists({ course: ads._id }))) {
     await Textbook.create([
       { course: ads._id, seller: marcus._id, title: 'Fundamentals of Data Structures in C++', author: 'Horowitz, Sahni, Mehta', edition: '2nd', condition: 'good', listingType: 'sell', price: 35, notes: 'Some highlighting in chapters 9–10.' },
-      { course: algo._id, seller: priya._id, title: 'Algorithm Design', author: 'Kleinberg, Tardos', condition: 'like_new', listingType: 'lend', price: 0, notes: 'Happy to lend for the semester.' },
+      { course: algo._id, seller: nandani._id, title: 'Algorithm Design', author: 'Kleinberg, Tardos', condition: 'like_new', listingType: 'lend', price: 0, notes: 'Happy to lend for the semester.' },
     ]);
   }
   console.log('[seed] demo data ready. Log in as alex@ufl.edu / password123');

@@ -3,7 +3,7 @@ import { Group } from '../models/Group.js';
 import { logger } from './logger.js';
 
 /**
- * Demo study groups for the public demo accounts (Alex, Priya, Marcus).
+ * Demo study groups for the public demo accounts (Alex, Nandani, Marcus).
  *
  * Groups disappear from the app a few hours after their meeting time, so fixed
  * demo times would leave the demo empty within days. Instead the groups are
@@ -15,7 +15,7 @@ import { logger } from './logger.js';
  *
  * Only groups owned by the demo accounts are ever touched.
  */
-export const DEMO_EMAILS = ['alex@ufl.edu', 'priya@ufl.edu', 'marcus@ufl.edu'] as const;
+export const DEMO_EMAILS = ['alex@ufl.edu', 'nandani@ufl.edu', 'marcus@ufl.edu'] as const;
 type DemoEmail = (typeof DEMO_EMAILS)[number];
 
 export interface DemoGroupSpec {
@@ -38,7 +38,7 @@ export const DEMO_GROUPS: DemoGroupSpec[] = [
     title: 'Fibonacci heaps + amortized analysis',
     course: 'COP5536',
     owner: 'alex@ufl.edu',
-    members: ['alex@ufl.edu', 'priya@ufl.edu'],
+    members: ['alex@ufl.edu', 'nandani@ufl.edu'],
     daysAhead: 21,
     description: 'Working through past exam questions before the exam. Bring your notes.',
     durationMins: 120,
@@ -49,8 +49,8 @@ export const DEMO_GROUPS: DemoGroupSpec[] = [
   {
     title: 'Late-night B+ tree practice',
     course: 'COP5536',
-    owner: 'priya@ufl.edu',
-    members: ['priya@ufl.edu'],
+    owner: 'nandani@ufl.edu',
+    members: ['nandani@ufl.edu'],
     daysAhead: 23,
     durationMins: 90,
     isOnline: true,
@@ -102,9 +102,22 @@ export async function refreshDemoGroupTimes({ force = false } = {}): Promise<num
   return moved;
 }
 
+/**
+ * The second demo account used to be "Priya Shah" (priya@ufl.edu). Rename it in
+ * place, so its groups, chat messages, reviews and listings carry over.
+ * Does nothing once renamed, or if the new account already exists.
+ */
+export async function renameLegacyDemoAccount(): Promise<boolean> {
+  if (await User.exists({ email: 'nandani@ufl.edu' })) return false;
+  const res = await User.updateOne({ email: 'priya@ufl.edu' }, { $set: { email: 'nandani@ufl.edu', name: 'Nandani Rai' } });
+  return res.modifiedCount > 0;
+}
+
 /** Called on server start. Never blocks startup or crashes it. */
 export function refreshDemoGroupsInBackground() {
-  refreshDemoGroupTimes()
+  renameLegacyDemoAccount()
+    .then((renamed) => renamed && logger.info('renamed demo account priya@ufl.edu to nandani@ufl.edu'))
+    .then(() => refreshDemoGroupTimes())
     .then((n) => n > 0 && logger.info(`moved ${n} demo group(s) a few weeks ahead`))
     .catch((err) => logger.warn({ err }, 'could not refresh demo groups'));
 }

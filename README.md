@@ -13,7 +13,7 @@ Only `@ufl.edu` emails can sign up, and students confirm their address with a 6-
 
 ### Live demo: **[gatorgroups.onrender.com](https://gatorgroups.onrender.com)**
 
-Try it without signing up: log in as **alex@ufl.edu / password123**, then open a private window and log in as **priya@ufl.edu / password123**. Open the "Fibonacci heaps" group under COP 5536 in both to see the live chat, typing indicator and presence.
+Try it without signing up: log in as **alex@ufl.edu / password123**, then open a private window and log in as **nandani@ufl.edu / password123**. Open the "Fibonacci heaps" group under COP 5536 in both to see the live chat, typing indicator and presence.
 
 > Hosted on Render's free plan, which sleeps after 15 minutes without visitors, so the first load can take about a minute. The demo accounts are shared, so please keep messages friendly.
 
@@ -23,7 +23,7 @@ Try it without signing up: log in as **alex@ufl.edu / password123**, then open a
 - UF email verification and password reset with one-time codes (hashed, expiring, attempt-limited)
 - Load-tested at **3,000 concurrent WebSocket users and 3,000 messages/s, 8 ms p95 latency** ([results](#load-test))
 - Scales horizontally: two instances behind nginx share chat rooms through Redis pub/sub
-- 77 tests (including real WebSocket and two-instance tests) run in CI on every push
+- 78 tests (including real WebSocket and two-instance tests) run in CI on every push
 - Structured logs and Prometheus metrics
 
 **Stack:** TypeScript · React 19 · Vite · Tailwind CSS · TanStack Query · Node.js · Express 5 · MongoDB (Mongoose) · Socket.io · Redis · nginx · Prometheus metrics · pino · Docker · GitHub Actions · Vitest
@@ -48,18 +48,18 @@ npm run seed:demo                # course catalogue + demo users, groups, review
 npm run dev                      # API on :4000, React app on http://localhost:5173
 ```
 
-Log in as **alex@ufl.edu / password123** (demo accounts are already verified). When you sign up a new account locally, the verification code is printed in the server terminal. To try the live chat, open a second browser (or a private window), log in as **priya@ufl.edu / password123**, and open the same group. Both are in the "Fibonacci heaps" group for COP 5536.
+Log in as **alex@ufl.edu / password123** (demo accounts are already verified). When you sign up a new account locally, the verification code is printed in the server terminal. To try the live chat, open a second browser (or a private window), log in as **nandani@ufl.edu / password123**, and open the same group. Both are in the "Fibonacci heaps" group for COP 5536.
 
 Don't want to install MongoDB? Create a free MongoDB Atlas cluster and put its connection string in `MONGO_URL`. Leave `REDIS_URL` empty and the server falls back to an in-memory cache.
 
 ## Tests
 
 ```bash
-npm test                                          # 73 tests
-TEST_REDIS_URL=redis://localhost:6379 npm test    # all 77, including Redis and the two-instance test
+npm test                                          # 74 tests
+TEST_REDIS_URL=redis://localhost:6379 npm test    # all 78, including Redis and the two-instance test
 ```
 
-77 tests run against a real (throwaway) MongoDB, started automatically by `mongodb-memory-server`. The first run downloads a MongoDB binary, so it takes a minute. They cover:
+78 tests run against a real (throwaway) MongoDB, started automatically by `mongodb-memory-server`. The first run downloads a MongoDB binary, so it takes a minute. They cover:
 
 - auth (UF-only emails, look-alike domains, same error for wrong password and unknown email)
 - email verification: codes stored hashed, single use, 15-minute expiry, dead after 5 wrong guesses, one resend a minute, no account enumeration, and an email-provider outage
@@ -115,7 +115,7 @@ npm run cluster        # builds, starts server-a (:4001) + server-b (:4002), ngi
 open http://localhost:8080
 for i in 1 2 3 4; do curl -s localhost:8080/api/health; echo; done   # alternates a / b
 ```
-Log in as Alex in one browser and Priya in another. nginx usually puts them on different instances, and chat, presence and "someone left" still work, because every room broadcast goes through Redis pub/sub. `tests/cluster.test.ts` proves this automatically: two real server instances, a user on each, messages in both directions, cross-instance presence, and a user who leaves through instance A's API being removed from the chat room on instance B.
+Log in as Alex in one browser and Nandani in another. nginx usually puts them on different instances, and chat, presence and "someone left" still work, because every room broadcast goes through Redis pub/sub. `tests/cluster.test.ts` proves this automatically: two real server instances, a user on each, messages in both directions, cross-instance presence, and a user who leaves through instance A's API being removed from the chat room on instance B.
 
 The client uses WebSocket only (no long-polling fallback), so nginx doesn't need sticky sessions.
 
@@ -168,7 +168,7 @@ server/src/
   seed.ts         Course catalogue and demo data
   lib/demo.ts     Keeps the demo accounts' study groups a few weeks in the future
 server/loadtest/  Chat load test
-server/tests/     77 tests
+server/tests/     78 tests
 client/src/
   pages/          Dashboard, Courses, Course (3 tabs), Group (details + chat), Messages, Login/Register
   hooks/useGroupChat.ts   All chat state: history, live messages, presence, reconnects
@@ -233,6 +233,6 @@ All routes except register, verify, resend, login, forgot and reset need `Author
 - Moderator dashboard for reported reviews
 - Log out other devices after a password reset (tokens are stateless JWTs that expire after 7 days)
 
-The demo study groups are always scheduled about three weeks ahead: the server moves them forward on startup when they get within a week, and `npm run seed:demo` resets them. The seeded course list is a starting set. Check the titles against the UF catalogue, and students can add any missing course in the app. Demo professors are made-up names.
+The demo study groups are always scheduled about three weeks ahead: the server moves them forward on startup when they get within a week, and `npm run seed:demo` resets them. The seeded course list is a starting set. Check the titles against the UF catalogue, and students can add any missing course in the app. Demo professors and demo students are made-up names.
 
 *Not affiliated with the University of Florida.*

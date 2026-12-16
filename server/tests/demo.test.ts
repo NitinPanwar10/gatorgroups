@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { User } from '../src/models/User.js';
 import { Group } from '../src/models/Group.js';
-import { demoMeetingTime, refreshDemoGroupTimes } from '../src/lib/demo.js';
+import { demoMeetingTime, refreshDemoGroupTimes, renameLegacyDemoAccount } from '../src/lib/demo.js';
 import { makeCourse, useTestDb } from './helpers.js';
 
 useTestDb();
@@ -44,5 +44,13 @@ describe('demo study groups', () => {
 
   it('does nothing in a database without demo accounts', async () => {
     expect(await refreshDemoGroupTimes()).toBe(0);
+  });
+
+  it('renames the old Priya demo account to Nandani once, keeping the same account', async () => {
+    const old = await User.create({ name: 'Priya Shah', email: 'priya@ufl.edu', passwordHash: 'x', emailVerified: true });
+    expect(await renameLegacyDemoAccount()).toBe(true);
+    const renamed = await User.findById(old._id).lean();
+    expect(renamed).toMatchObject({ name: 'Nandani Rai', email: 'nandani@ufl.edu' });
+    expect(await renameLegacyDemoAccount()).toBe(false); // already done
   });
 });
